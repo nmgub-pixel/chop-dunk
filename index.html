@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CHOP DUNK — Максимальный Вау</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap');
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes bgAnimate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(-45deg, #2b1055, #7597de, #eb7a92, #f5b778);
+            background-size: 400% 400%;
+            animation: bgAnimate 15s ease infinite;
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Montserrat', sans-serif;
+            padding: 10px; overflow: hidden;
+        }
+
+        .game-wrapper {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center;
+            width: 100%; max-width: 480px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 10px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.3), inset 0 0 20px rgba(255,255,255,0.1);
+            position: relative; overflow: hidden;
+            width: 100%;
+        }
+
+        canvas {
+            display: block; margin: 0 auto; border-radius: 20px;
+            background: linear-gradient(180deg, rgba(20,20,40,0.8) 0%, rgba(40,30,60,0.9) 100%);
+            cursor: pointer; width: 100%; height: auto;
+            max-height: 70vh;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        /* Эпичная панель UI */
+        .info-panel {
+            margin-top: 12px; width: 100%;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .score-box {
+            display: flex; flex-direction: column;
+        }
+
+        .score-label { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+
+        .score-value {
+            font-size: 32px; font-weight: 900; color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .high-score-box {
+            text-align: right;
+        }
+
+        .high-score-value {
+            font-size: 24px; font-weight: 900; color: #FFD700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .reset-btn {
+            background: linear-gradient(45deg, #ff512f, #dd2476);
+            border: none; padding: 12px 20px; border-radius: 15px;
+            font-size: 14px; font-weight: 900; color: white;
+            cursor: pointer; box-shadow: 0 5px 15px rgba(221, 36, 118, 0.4);
+            transition: transform 0.1s;
+        }
+        .reset-btn:active { transform: scale(0.9); }
+
+        /* ВАУ МЕНЮ */
+        #menuOverlay {
+            position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px;
+            background: radial-gradient(circle, rgba(43,22,77,0.8) 0%, rgba(15,8,34,0.95) 100%);
+            border-radius: 20px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 10; cursor: pointer;
+            transition: opacity 0.5s ease;
+        }
+        #menuOverlay.hidden { opacity: 0; pointer-events: none; }
+
+        /* 3D Текст Названия */
+        .epic-title {
+            font-size: 56px; font-weight: 900; color: #fff;
+            text-align: center; line-height: 1.1; margin-bottom: 20px;
+            text-transform: uppercase; font-style: italic;
+            text-shadow:
+                3px 3px 0 #dd2476,
+                6px 6px 0 #ff512f,
+                9px 9px 15px rgba(0,0,0,0.8);
+            animation: floatEpic 3s ease-in-out infinite;
+        }
+
+        .menu-high-score {
+            font-size: 20px; color: #FFD700; font-weight: 900; margin-bottom: 40px;
+            background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 30px;
+            border: 1px solid #FFD700; box-shadow: 0 0 20px rgba(255,215,0,0.3);
+        }
+
+        .tap-pulse {
+            font-size: 18px; font-weight: 900; color: #00ffcc;
+            letter-spacing: 2px; text-transform: uppercase;
+            animation: neonPulse 1.5s infinite alternate;
+        }
+
+        @keyframes floatEpic { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-15px) rotate(2deg); } }
+        @keyframes neonPulse {
+            from { text-shadow: 0 0 5px #00ffcc, 0 0 10px #00ffcc; transform: scale(1); }
+            to { text-shadow: 0 0 20px #00ffcc, 0 0 30px #00ffcc; transform: scale(1.05); }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <div class="game-container">
+
+        <div id="menuOverlay">
+            <div class="epic-title">CHOP<br>DUNK</div>
+            <div class="menu-high-score">РЕКОРД: <span id="bestScoreMenu">0</span></div>
+            <div class="tap-pulse">Тапни для старта</div>
+        </div>
+
+        <canvas id="gameCanvas" width="480" height="720"></canvas>
+
+    </div>
+
+    <div class="info-panel">
+        <div class="score-box">
+            <span class="score-label">СЧЕТ</span>
+            <span class="score-value" id="scoreValue">0</span>
+        </div>
+        <button class="reset-btn" id="resetBtn">СБРОС</button>
+        <div class="high-score-box">
+            <span class="score-label">ЛУЧШИЙ</span>
+            <span class="high-score-value" id="highScoreValue">0</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('menuOverlay');
+        const scoreUI = document.getElementById('scoreValue');
+        const highScoreUI = document.getElementById('highScoreValue');
+        const bestMenuUI = document.getElementById('bestScoreMenu');
+
+        const W = 480, H = 720; // Внутреннее разрешение
+
+        let gameState = 'MENU'; // MENU, PLAYING
+        let score = 0;
+        let streak = 0;
+        let highScore = localStorage.getItem('chopDunkWow_best') || 0;
+        let direction = 1;
+        let globalTime = 0;
+
+        let ball = { x: W/2, y: H - 200, vx: 0, vy: 0, radius: 16, grounded: false, rot: 0 };
+
+        // Кольцо + Щит
+        let hoop = { x: W/2, y: 200, targetX: W/2, targetY: 200, radius: 30, active: true, scale: 0, bounce: 0 };
+
+        let particles = [];
+        let floatingShapes = []; // Фигуры на фоне
+        let floatTexts = [];
+        let trail = [];
+
+        const GRAVITY = 0.4;
+        const JUMP_POWER = -8.5;
+        const GROUND = H - 80;
+        const HORIZ_FORCE = 5.5;
+
+        // Инициализация фона (звезды/квадраты)
+        for(let i=0; i<15; i++) {
+            floatingShapes.push({
+                x: Math.random() * W, y: Math.random() * H,
+                size: 5 + Math.random() * 20,
+                speedY: -0.2 - Math.random() * 1,
+                rot: Math.random() * 360, rotSpeed: (Math.random() - 0.5) * 2,
+                type: Math.random() > 0.5 ? 'rect' : 'circle',
+                alpha: 0.05 + Math.random() * 0.1
+            });
+        }
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        function jump() {
+            if (gameState !== 'PLAYING') return;
+
+            if (ball.grounded) { ball.y -= 10; ball.grounded = false; }
+            ball.vy = JUMP_POWER;
+            ball.vx = direction * HORIZ_FORCE;
+            direction = -direction;
+
+            // Вспышка при прыжке
+            for(let i=0; i<8; i++) {
+                particles.push({
+                    x: ball.x, y: ball.y + ball.radius,
+                    vx: (Math.random()-0.5)*4, vy: Math.random()*3,
+                    life: 1, size: 3+Math.random()*3, color: "#00ffcc"
+                });
+            }
+        }
+
+        function updateLogic() {
+            globalTime++;
+            updateBackground();
+
+            if (gameState === 'MENU') {
+                // В меню мяч прыгает сам по себе для красоты
+                ball.y = (H - 200) + Math.sin(globalTime * 0.05) * 20;
+                ball.x = (W / 2) + Math.cos(globalTime * 0.03) * 15;
+                ball.rot += 2;
+                hoop.active = false;
+                return;
+            }
+
+            // Физика мяча
+            ball.vy += GRAVITY;
+            if (ball.vy > 16) ball.vy = 16;
+            ball.x += ball.vx; ball.y += ball.vy;
+            ball.rot += ball.vx * 2; // Вращение от скорости
+
+            // Хвост кометы
+            trail.unshift({x: ball.x, y: ball.y});
+            if (trail.length > 12) trail.pop();
+
+            // Земля
+            if (ball.y + ball.radius >= GROUND) {
+                ball.y = GROUND - ball.radius;
+                if (ball.vy > 2 && streak > 0) {
+                    streak = 0; // Сброс комбо
+                    spawnExplosion(ball.x, GROUND, "#ff512f");
+                    floatTexts.push({ txt: "ПРОМАХ!", x: ball.x, y: ball.y - 40, life: 1, col: "#ff512f", size: 24 });
+                }
+                ball.vy = -ball.vy * 0.4;
+                ball.vx *= 0.9;
+                ball.grounded = Math.abs(ball.vy) < 1.5;
+                if (ball.grounded) ball.vy = 0;
+            } else { ball.grounded = false; }
+
+            // Стены
+            if (ball.x - ball.radius < 0) { ball.x = ball.radius; ball.vx *= -0.8; direction = 1; }
+            if (ball.x + ball.radius > W) { ball.x = W - ball.radius; ball.vx *= -0.8; direction = -1; }
+            if (ball.y - ball.radius < 0) { ball.y = ball.radius; ball.vy *= -0.5; }
+
+            // Плавное движение кольца на новую позицию
+            hoop.x = lerp(hoop.x, hoop.targetX, 0.05);
+            hoop.y = lerp(hoop.y, hoop.targetY, 0.05);
+            hoop.scale = lerp(hoop.scale, 1, 0.1);
+            hoop.bounce = lerp(hoop.bounce, 0, 0.15);
+
+            checkScore();
+        }
+
+        function updateBackground() {
+            floatingShapes.forEach(s => {
+                s.y += s.speedY; s.rot += s.rotSpeed;
+                if (s.y + s.size < 0) { s.y = H + s.size; s.x = Math.random() * W; }
+            });
+        }
+
+        function checkScore() {
+            if (!hoop.active || gameState !== 'PLAYING') return;
+
+            let dist = Math.hypot(ball.x - hoop.x, ball.y - hoop.y);
+
+            if (dist < ball.radius + hoop.radius - 5) {
+                hoop.active = false;
+                streak++;
+                let points = streak * 10;
+                score += points;
+
+                hoop.bounce = 15; // Сильный удар по кольцу
+                spawnExplosion(hoop.x, hoop.y, "#00ffcc");
+
+                floatTexts.push({
+                    txt: `+${points}`, x: hoop.x, y: hoop.y - 50,
+                    life: 1.5, col: "#00ffcc", size: 30 + (streak*2)
+                });
+                if (streak >= 3) floatTexts.push({ txt: "ОГОНЬ! 🔥", x: hoop.x, y: hoop.y - 80, life: 1.5, col: "#FFD700", size: 20 });
+
+                ball.vy = -6; ball.vx += (Math.random()-0.5)*4;
+
+                updateCounters();
+                setTimeout(() => generateRandomHoop(), 100); // Генерим новое
+            }
+        }
+
+        function generateRandomHoop() {
+            // ПОЛНЫЙ РАНДОМ по всему полю
+            hoop.targetX = 60 + Math.random() * (W - 120);
+            // От 80px сверху до 200px от земли
+            hoop.targetY = 80 + Math.random() * (GROUND - 280);
+            hoop.scale = 0;
+            hoop.active = true;
+        }
+
+        function spawnExplosion(x, y, color) {
+            for(let i=0; i<30; i++) {
+                particles.push({
+                    x: x, y: y,
+                    vx: (Math.random()-0.5)*10, vy: (Math.random()-0.5)*10,
+                    life: 1, size: 2+Math.random()*6, color: color
+                });
+            }
+        }
+
+        function updateCounters() {
+            scoreUI.innerText = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('chopDunkWow_best', highScore);
+                highScoreUI.innerText = highScore;
+                bestMenuUI.innerText = highScore;
+            }
+        }
+
+        // --- РЕНДЕР ---
+        function drawScene() {
+            ctx.clearRect(0, 0, W, H);
+
+            // 1. Рисуем анимированный фон (фигуры)
+            floatingShapes.forEach(s => {
+                ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot * Math.PI / 180);
+                ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+                if (s.type === 'rect') { ctx.fillRect(-s.size/2, -s.size/2, s.size, s.size); }
+                else { ctx.beginPath(); ctx.arc(0, 0, s.size/2, 0, Math.PI*2); ctx.fill(); }
+                ctx.restore();
+            });
+
+            // 2. Неоновая Земля
+            ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, GROUND, W, H - GROUND);
+            ctx.shadowBlur = 15; ctx.shadowColor = "#dd2476";
+            ctx.fillStyle = "#dd2476"; ctx.fillRect(0, GROUND, W, 4);
+            ctx.shadowBlur = 0;
+
+            if (gameState === 'PLAYING') drawHoop();
+            drawBall();
+            drawParticles();
+            drawTexts();
+
+            // Индикатор прыжка
+            if (ball.grounded && gameState === 'PLAYING') {
+                ctx.font = "900 20px Montserrat"; ctx.fillStyle = "rgba(255,255,255,0.5)";
+                ctx.fillText(direction === 1 ? "ТАП >>" : "<< ТАП", W/2 - 40, GROUND - 30);
+            }
+        }
+
+        function drawHoop() {
+            ctx.save();
+            ctx.translate(hoop.x, hoop.y + Math.sin(globalTime*0.1)*hoop.bounce);
+            ctx.scale(hoop.scale, hoop.scale);
+
+            // Щит (Backboard)
+            ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.5)"; ctx.lineWidth = 3;
+            ctx.fillRect(-40, -45, 80, 50);
+            ctx.strokeRect(-40, -45, 80, 50);
+            // Квадрат на щите
+            ctx.strokeStyle = "#dd2476"; ctx.lineWidth = 2;
+            ctx.strokeRect(-15, -25, 30, 20);
+
+            // Свечение кольца
+            ctx.shadowBlur = 20; ctx.shadowColor = hoop.active ? "#00ffcc" : "#ff512f";
+
+            // Само кольцо
+            ctx.strokeStyle = hoop.active ? "#00ffcc" : "#ff512f";
+            ctx.lineWidth = 6; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.ellipse(0, 0, hoop.radius, 10, 0, 0, Math.PI*2); ctx.stroke();
+
+            ctx.shadowBlur = 0; ctx.restore();
+        }
+
+        function drawBall() {
+            // Эпичный хвост
+            if (trail.length > 2) {
+                ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y);
+                for(let i=1; i<trail.length; i++) {
+                    ctx.lineTo(trail[i].x, trail[i].y);
+                }
+                ctx.strokeStyle = `rgba(255, 215, 0, ${gameState === 'MENU' ? 0.2 : 0.6})`;
+                ctx.lineWidth = ball.radius; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke();
+            }
+
+            ctx.save();
+            ctx.translate(ball.x, ball.y);
+            ctx.rotate(ball.rot * Math.PI / 180);
+
+            ctx.shadowBlur = 15; ctx.shadowColor = "#FFD700";
+
+            // Баскетбольный узор
+            ctx.beginPath(); ctx.arc(0, 0, ball.radius, 0, Math.PI*2);
+            ctx.fillStyle = "#FF8C00"; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = "#8B4500"; ctx.stroke();
+
+            // Линии мяча
+            ctx.beginPath(); ctx.moveTo(-ball.radius, 0); ctx.lineTo(ball.radius, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -ball.radius); ctx.lineTo(0, ball.radius); ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            for(let i=0; i<particles.length; i++) {
+                let p = particles[i];
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 10; ctx.shadowColor = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI*2); ctx.fill();
+                p.x += p.vx; p.y += p.vy;
+                p.vx *= 0.95; p.vy *= 0.95; p.life -= 0.03;
+                if(p.life <= 0) { particles.splice(i, 1); i--; }
+                ctx.shadowBlur = 0;
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function drawTexts() {
+            for(let i=0; i<floatTexts.length; i++) {
+                let t = floatTexts[i];
+                ctx.font = `900 ${t.size}px Montserrat`;
+                ctx.globalAlpha = Math.max(0, t.life);
+                ctx.fillStyle = t.col;
+                ctx.shadowBlur = 10; ctx.shadowColor = t.col;
+                ctx.textAlign = "center";
+                ctx.fillText(t.txt, t.x, t.y);
+                t.y -= 1.5; t.life -= 0.02;
+                if(t.life <= 0) { floatTexts.splice(i, 1); i--; }
+                ctx.shadowBlur = 0;
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // --- УПРАВЛЕНИЕ ---
+        function tap(e) {
+            e.preventDefault();
+            if (gameState === 'MENU') {
+                overlay.classList.add('hidden');
+                gameState = 'PLAYING';
+                resetGame(false);
+                generateRandomHoop();
+                spawnExplosion(W/2, H/2, "#fff");
+            } else {
+                jump();
+            }
+        }
+
+        function resetGame(forceUpdateHoop) {
+            score = 0; streak = 0; direction = 1; updateCounters();
+            ball.x = W/2; ball.y = H - 200; ball.vx = 0; ball.vy = 0; ball.grounded = false;
+            trail = []; particles = []; floatTexts = [];
+            if (forceUpdateHoop && gameState === 'PLAYING') generateRandomHoop();
+        }
+
+        highScoreUI.innerText = highScore;
+        bestMenuUI.innerText = highScore;
+
+        function loop() {
+            updateLogic();
+            drawScene();
+            requestAnimationFrame(loop);
+        }
+
+        canvas.addEventListener('touchstart', tap, {passive: false});
+        canvas.addEventListener('mousedown', tap);
+        overlay.addEventListener('touchstart', tap, {passive: false});
+        overlay.addEventListener('mousedown', tap);
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (gameState === 'PLAYING') resetGame(true);
+        });
+
+        loop();
+    })();
+</script>
+</body>
+</html>
